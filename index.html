@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#facc15" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="ピッと仕分け" />
+  <title>ピッと仕分け</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --card: #ffffff;
+      --ink: #0b101b;
+      --muted: #646a73;
+      --line: #0b101b;
+      --yellow: #facc15;
+      --green-dot: #22c55e;
+      --shadow: 3px 3px 0 #0b101b;
+      --shadow-sm: 2px 2px 0 #0b101b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: #e5e1d8;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .device-frame {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    .shell {
+      padding: 16px 16px 88px;
+      min-height: 100%;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .page-title {
+      font-size: 32px;
+      font-weight: 900;
+      line-height: 1.15;
+      margin: 2px 0 0;
+      letter-spacing: -0.02em;
+    }
+
+    .sub-caption {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    .box {
+      background: var(--card);
+      border: 2.5px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn {
+      height: 44px;
+      padding: 0 14px;
+      border: 2.5px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--line);
+    }
+
+    .btn-dark {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .btn-yellow {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    .btn-sm {
+      height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    .welcome-wrap {
+      min-height: calc(100vh - 140px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 16px 4px;
+    }
+
+
+    .welcome-eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+
+    .welcome-heading {
+      font-size: 36px;
+      font-weight: 900;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .welcome-highlight {
+      background: var(--yellow);
+      padding: 0 6px;
+      display: inline-block;
+    }
+
+    .welcome-desc {
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--muted);
+      margin: 18px 0 26px;
+    }
+
+    .welcome-cta {
+      align-self: flex-start;
+      height: 52px;
+      padding: 0 22px;
+      border-radius: 12px;
+      font-size: 16px;
+      box-shadow: none;
+    }
+
+    .scan-top {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .file-sub {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 2px 0 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .counter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 26px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .counter span {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .progress-bar {
+      height: 12px;
+      border: 2.5px solid var(--line);
+      border-radius: 999px;
+      background: var(--card);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--green-dot);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .reader-panel {
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .reader-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 900;
+      margin-bottom: 10px;
+    }
+
+    .reader-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input-box {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 12px;
+      border: 2.5px solid #3b82f6;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .result-card {
+      padding: 20px;
+      margin-bottom: 18px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .result-placeholder {
+      text-align: center;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 22px 8px;
+      margin: 0;
+    }
+
+    .result-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .result-dest {
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.15;
+      margin: 6px 0 14px;
+      word-break: break-word;
+    }
+
+    .kv-table {
+      border-top: 2px solid rgba(11, 16, 27, 0.28);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .kv-label {
+      font-size: 14px;
+      color: rgba(11, 16, 27, 0.78);
+      font-weight: 700;
+    }
+
+    .kv-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    .recent-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .recent-card {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .recent-card + .recent-card {
+      margin-top: 8px;
+    }
+
+    .status-circle {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 2px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .list-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dest-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .dest-tile {
+      border: 2.5px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      text-align: left;
+      color: var(--ink);
+    }
+
+    .dest-tile.active-filter {
+      outline: 3px solid var(--ink);
+      outline-offset: 1px;
+    }
+
+    .dest-tile-name {
+      font-size: 18px;
+      font-weight: 900;
+      margin: 0 0 6px;
+    }
+
+    .dest-tile-count {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .filter-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filter-tab {
+      height: 40px;
+      border: 2.5px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-tab.active {
+      background: var(--ink);
+      color: #ffffff;
+    }
+
+    .search-field {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 2.5px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      font-size: 15px;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    .count-note {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+
+    .coil-rows {
+      overflow: hidden;
+    }
+
+    .coil-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--card);
+      cursor: pointer;
+    }
+
+    .coil-row + .coil-row {
+      border-top: 1.5px solid rgba(11, 16, 27, 0.14);
+    }
+
+    .coil-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .sq-check {
+      width: 28px;
+      height: 28px;
+      border: 2.5px solid var(--line);
+      border-radius: 6px;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .sq-check.checked {
+      background: var(--green-dot);
+      color: var(--ink);
+    }
+
+    .coil-no-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .dest-pill {
+      padding: 4px 12px;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .drop-zone {
+      margin-top: 14px;
+      padding: 28px 18px;
+      border: 2.5px dashed var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .drop-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 6px;
+    }
+
+    .sample-link {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .map-group {
+      margin-top: 16px;
+    }
+
+    .map-label {
+      font-size: 16px;
+      font-weight: 900;
+      margin: 0 0 2px;
+    }
+
+    .map-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+
+    .select-box {
+      width: 100%;
+      height: 44px;
+      padding: 0 10px;
+      border: 2.5px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .map-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .preview-wrap {
+      margin-top: 16px;
+      border: 2.5px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      overflow-x: auto;
+    }
+
+    table.prev-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    table.prev-table th,
+    table.prev-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(11, 16, 27, 0.15);
+      white-space: nowrap;
+      text-align: left;
+    }
+
+    table.prev-table th.col-key {
+      background: #e6e2d8;
+      font-weight: 900;
+    }
+
+    .bottom-tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: 560px;
+      margin: 0 auto;
+      height: calc(68px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--card);
+      border-top: 2.5px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 20;
+    }
+
+    .tab-btn {
+      border: 0;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .tab-btn.active {
+      background: var(--yellow);
+    }
+
+    .tab-btn + .tab-btn {
+      border-left: 1px solid rgba(11, 16, 27, 0.15);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="device-frame" id="deviceFrame">
+    <div class="shell">
+      <section id="screen-welcome" class="welcome-wrap">
+        <p class="welcome-eyebrow">ピッと仕分け</p>
+        <h1 class="welcome-heading">
+          QRを読むだけで、<br />
+          <span class="welcome-highlight">仕分けコード</span>と消し<br />
+          込み。
+        </h1>
+        <p class="welcome-desc">
+          貨物リストのExcelを取り込み、QRコードをリーダーで読むと、内容を照合して仕分けコードを表示し、リストを消し込みます。
+        </p>
+        <button type="button" class="btn btn-dark welcome-cta" id="btnWelcomeImport">
+          <span>📄</span>
+          <span>Excelを取り込む</span>
+        </button>
+      </section>
+
+      <section id="screen-scan" class="hidden">
+        <div class="scan-top">
+          <div style="min-width:0">
+            <p class="eyebrow">ピッと仕分け</p>
+            <p class="file-sub" id="scanFileName">コピー③.xlsx</p>
+          </div>
+          <div class="counter" id="scanCounter">0<span> / 41</span></div>
+        </div>
+
+        <div class="progress-bar" role="progressbar" aria-label="消し込みの進み具合">
+          <div class="progress-fill" id="scanProgressFill"></div>
+        </div>
+
+        <form class="box reader-panel" id="scanForm">
+          <label class="reader-label" id="readerLabel" for="qrInput">
+            <span>［|||］</span>
+            <span>リーダーでQRを読み取ってください</span>
+          </label>
+          <div class="reader-row">
+            <input
+              id="qrInput"
+              class="input-box"
+              inputmode="none"
+              autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+            />
+            <button type="submit" class="btn btn-dark">照合</button>
+            <button type="button" class="btn" id="btnKeyboard" aria-pressed="false" aria-label="キーボード切替">
+              ⌨
+            </button>
+          </div>
+        </form>
+
+        <div class="box result-card" id="scanResultCard" aria-live="assertive">
+          <p class="result-placeholder">読み取るとここに仕分けが表示されます</p>
+        </div>
+
+        <div id="recentSection" class="hidden">
+          <p class="recent-title">最近の読み取り</p>
+          <div id="recentList"></div>
+        </div>
+      </section>
+
+      <section id="screen-list" class="hidden">
+        <div class="list-header">
+          <div>
+            <h1 class="page-title">一覧</h1>
+            <p class="file-sub" id="listFileName">コピー③.xlsx</p>
+          </div>
+          <div class="list-actions">
+            <button type="button" class="btn btn-sm btn-yellow" id="btnExportPdf">📄 PDFで保存</button>
+            <button type="button" class="btn btn-sm" id="btnExportExcel">⬇ Excelで保存</button>
+          </div>
+        </div>
+
+        <div class="dest-grid" id="destSummaryGrid"></div>
+
+        <div class="filter-tabs" role="tablist">
+          <button type="button" class="filter-tab active" data-filter="all">すべて</button>
+          <button type="button" class="filter-tab" data-filter="unchecked">未消し込み</button>
+          <button type="button" class="filter-tab" data-filter="checked">消し込み済み</button>
+        </div>
+
+        <input
+          type="search"
+          id="listSearch"
+          class="search-field"
+          placeholder="番号や品名で探す"
+        />
+
+        <p class="count-note" id="listFilteredCount">41件</p>
+
+        <div class="box coil-rows" id="coilRowsContainer"></div>
+      </section>
+
+      <section id="screen-import" class="hidden">
+        <div id="importStep1">
+          <p class="eyebrow">STEP 1</p>
+          <h1 class="page-title">Excelを取り込む</h1>
+          <p class="sub-caption">1行目が見出し、2行目以降が貨物1件ずつのリストを選んでください。</p>
+
+          <div class="drop-zone" id="dropZone">
+            <div style="font-size:32px;font-weight:900;margin-bottom:10px">📄</div>
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+            <button type="button" class="btn btn-yellow" id="btnPickFile">⬆ ファイルを選ぶ</button>
+            <p class="drop-hint">.xlsx / .xls / .csv ・ ファイルはこの端末の中だけで処理されます</p>
+            <button type="button" class="sample-link" id="btnLoadSample">見本データで試す</button>
+          </div>
+        </div>
+
+        <div id="importStep2" class="hidden">
+          <p class="eyebrow">STEP 2</p>
+          <h1 class="page-title">列を選ぶ</h1>
+          <p class="sub-caption" id="step2Summary">コピー③.xlsx ・ 41件</p>
+
+          <div class="map-group">
+            <p class="map-label">個体番号の列</p>
+            <p class="map-desc">QRコードの先頭の個体番号と照合する列</p>
+            <select id="colKeySelect" class="select-box"></select>
+          </div>
+
+          <div class="map-group">
+            <p class="map-label">仕分けコードの列</p>
+            <p class="map-desc">照合できたときに大きく表示する列</p>
+            <select id="colDestSelect" class="select-box"></select>
+          </div>
+
+          <div class="map-group map-grid-2">
+            <div>
+              <p class="map-label">グレードの列</p>
+              <p class="map-desc">QRと照合</p>
+              <select id="colGradeSelect" class="select-box"></select>
+            </div>
+            <div>
+              <p class="map-label">サイズの列</p>
+              <p class="map-desc">QRと照合</p>
+              <select id="colSizeSelect" class="select-box"></select>
+            </div>
+          </div>
+
+          <div class="map-group map-grid-2">
+            <div>
+              <p class="map-label">ヒート番号の列</p>
+              <p class="map-desc">QRと照合</p>
+              <select id="colHeatSelect" class="select-box"></select>
+            </div>
+            <div>
+              <p class="map-label">重量の列</p>
+              <p class="map-desc">QRと照合</p>
+              <select id="colWeightSelect" class="select-box"></select>
+            </div>
+          </div>
+
+          <p class="recent-title" style="margin-top:16px">プレビュー</p>
+          <div class="preview-wrap">
+            <table class="prev-table" id="previewTable"></table>
+          </div>
+
+          <p class="sub-caption" id="destKindCount" style="margin-top:10px">仕分けコードは 5 種類あります。</p>
+
+          <button type="button" class="btn btn-dark" style="width:100%;height:50px;margin-top:14px;font-size:16px" id="btnStartSorting">
+            このリストで仕分けを始める
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <nav class="bottom-tabs" aria-label="メインメニュー">
+      <button type="button" class="tab-btn active" id="nav-scan">
+        <span style="font-size:18px;line-height:1">⛶</span>
+        <span>スキャン</span>
+      </button>
+      <button type="button" class="tab-btn" id="nav-list">
+        <span style="font-size:18px;line-height:1">≡</span>
+        <span>一覧</span>
+      </button>
+      <button type="button" class="tab-btn" id="nav-import">
+        <span style="font-size:18px;line-height:1">📄</span>
+        <span>Excel取込</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // Service Worker(sw.js)の登録:GitHub Pages(https)でオフライン動作
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    const STORAGE_KEY = "pitto_shiwake_pwa_v1";
+
+    const COLOR_DEFS = [
+      { keyword: "赤", tones: ["#fca5a5", "#fecaca", "#f87171", "#fee2e2"] },
+      { keyword: "青", tones: ["#93c5fd", "#bfdbfe", "#60a5fa", "#dbeafe"] },
+      { keyword: "黄", tones: ["#fde047", "#fef08a", "#facc15", "#fef9c3"] },
+      { keyword: "緑", tones: ["#86efac", "#bbf7d0", "#4ade80", "#dcfce7"] },
+      { keyword: "橙", tones: ["#fdba74", "#fed7aa", "#fb923c", "#ffedd5"] },
+      { keyword: "紫", tones: ["#d8b4fe", "#e9d5ff", "#c084fc", "#f3e8ff"] },
+      { keyword: "桃", tones: ["#f9a8d4", "#fbcfe8", "#f472b6", "#fce7f3"] },
+      { keyword: "白", tones: ["#f8fafc", "#ffffff", "#e2e8f0", "#f1f5f9"] },
+      { keyword: "黒", tones: ["#cbd5e1", "#e2e8f0", "#94a3b8", "#f1f5f9"] },
+    ];
+
+    const FALLBACK_PALETTE = [
+      { bg: "#fca5a5", fg: "#0b101b" },
+      { bg: "#93c5fd", fg: "#0b101b" },
+      { bg: "#fde047", fg: "#0b101b" },
+      { bg: "#86efac", fg: "#0b101b" },
+      { bg: "#fdba74", fg: "#0b101b" },
+    ];
+
+    function parseSheetCount(destText) {
+      const m = String(destText || "").match(/(\d+)\s*枚/);
+      if (!m) return 1;
+      const n = parseInt(m[1], 10);
+      return Number.isFinite(n) && n > 0 ? Math.min(n, 6) : 1;
+    }
+
+    function buildMultiSheetGradient(tones, sheetCount) {
+      const stops = [];
+      for (let i = 0; i < sheetCount; i++) {
+        const startPct = ((i * 100) / sheetCount).toFixed(2);
+        const endPct = (((i + 1) * 100) / sheetCount).toFixed(2);
+        const tone = tones[i % tones.length];
+        stops.push(`${tone} ${startPct}%`, `${tone} ${endPct}%`);
+      }
+      return `linear-gradient(180deg, ${stops.join(", ")})`;
+    }
+
+    function buildDestStyle(destText, fallbackIdx = 0) {
+      const text = String(destText || "");
+      const matchedColors = COLOR_DEFS.filter((c) => text.includes(c.keyword));
+      const sheetCount = parseSheetCount(text);
+
+      if (matchedColors.length === 0) {
+        const fb = FALLBACK_PALETTE[fallbackIdx % FALLBACK_PALETTE.length];
+        if (sheetCount <= 1) {
+          return { bg: fb.bg, fg: fb.fg };
+        }
+        return {
+          bg: buildMultiSheetGradient([fb.bg, "#ffffff", fb.bg, "#f8fafc"], sheetCount),
+          fg: fb.fg,
+        };
+      }
+
+      if (matchedColors.length > 1) {
+        const colors = matchedColors.map((c) => c.tones[0]);
+        const stops = [];
+        for (let i = 0; i < colors.length; i++) {
+          const startPct = ((i * 100) / colors.length).toFixed(2);
+          const endPct = (((i + 1) * 100) / colors.length).toFixed(2);
+          stops.push(`${colors[i]} ${startPct}%`, `${colors[i]} ${endPct}%`);
+        }
+        return {
+          bg: `linear-gradient(135deg, ${stops.join(", ")})`,
+          fg: "#0b101b",
+        };
+      }
+
+      const primary = matchedColors[0];
+      if (sheetCount >= 2) {
+        return {
+          bg: buildMultiSheetGradient(primary.tones, sheetCount),
+          fg: "#0b101b",
+        };
+      }
+
+      return {
+        bg: primary.tones[0],
+        fg: "#0b101b",
+      };
+    }
+
+    function createSampleDataset() {
+      const headers = ["グレード", "COIL NO.", "ヒート番号", "重量", "サイズ", "元地色", "仕分け"];
+      const destPlan = [
+        { dest: "赤リボン", count: 20, base: "PINK" },
+        { dest: "赤ガム2枚", count: 7, base: "RED" },
+        { dest: "青ガム黄ガム", count: 6, base: "BLUE" },
+        { dest: "青ガム3枚", count: 5, base: "BLUE" },
+        { dest: "緑リボン4枚", count: 4, base: "GREEN" },
+      ];
+      const rows = [];
+      let no = 11;
+      destPlan.forEach((p, idx) => {
+        for (let i = 0; i < p.count; i++) {
+          const coilNo = String(no++);
+          rows.push({
+            "グレード": "1",
+            "COIL NO.": coilNo,
+            "ヒート番号": "2026001S",
+            "重量": `${idx}.${(i % 9) + 1}00`,
+            "サイズ": "10.1",
+            "元地色": p.base,
+            "仕分け": p.dest,
+          });
+        }
+      });
+      return {
+        fileName: "コピー③.xlsx",
+        headers,
+        rows,
+        mapping: {
+          keyCol: "COIL NO.",
+          destCol: "仕分け",
+          gradeCol: "グレード",
+          sizeCol: "サイズ",
+          heatCol: "ヒート番号",
+          weightCol: "重量",
+        },
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          return {
+            activeTab: "scan",
+            importStep: 1,
+            dataset: null,
+            draftDataset: null,
+            checkedKeys: [],
+            history: [],
+            lastResult: null,
+            filterMode: "all",
+            filterDest: null,
+            searchQuery: "",
+            typing: false,
+          };
+        }
+        const p = JSON.parse(raw);
+        return {
+          activeTab: ["scan", "list", "import"].includes(p.activeTab) ? p.activeTab : "scan",
+          importStep: p.importStep === 2 ? 2 : 1,
+          dataset: p.dataset || null,
+          draftDataset: p.draftDataset || null,
+          checkedKeys: Array.isArray(p.checkedKeys) ? p.checkedKeys : [],
+          history: Array.isArray(p.history) ? p.history : [],
+          lastResult: p.lastResult || null,
+          filterMode: p.filterMode || "all",
+          filterDest: p.filterDest || null,
+          searchQuery: p.searchQuery || "",
+          typing: Boolean(p.typing),
+        };
+      } catch {
+        return {
+          activeTab: "scan",
+          importStep: 1,
+          dataset: null,
+          draftDataset: null,
+          checkedKeys: [],
+          history: [],
+          lastResult: null,
+          filterMode: "all",
+          filterDest: null,
+          searchQuery: "",
+          typing: false,
+        };
+      }
+    }
+
+    const state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            activeTab: state.activeTab,
+            importStep: state.importStep,
+            dataset: state.dataset,
+            draftDataset: state.draftDataset,
+            checkedKeys: state.checkedKeys,
+            history: state.history.slice(0, 100),
+            lastResult: state.lastResult,
+            filterMode: state.filterMode,
+            filterDest: state.filterDest,
+            searchQuery: state.searchQuery,
+            typing: state.typing,
+          })
+        );
+      } catch {}
+    }
+
+    function getDestColorMap(dataset) {
+      const uniqueDests = [];
+      for (const r of dataset.rows) {
+        const d = String(r[dataset.mapping.destCol] ?? "");
+        if (d && !uniqueDests.includes(d)) uniqueDests.push(d);
+      }
+      const map = new Map();
+      uniqueDests.forEach((d, idx) => {
+        map.set(d, buildDestStyle(d, idx));
+      });
+      return { uniqueDests, map };
+    }
+
+    function getItemKey(row, dataset) {
+      return String(row[dataset.mapping.keyCol] ?? "").trim();
+    }
+
+    function getItemDest(row, dataset) {
+      return String(row[dataset.mapping.destCol] ?? "").trim();
+    }
+
+    function handleScanInput(raw) {
+      if (!state.dataset) return;
+      const text = String(raw ?? "").trim();
+      if (!text) return;
+      const ds = state.dataset;
+      const parts = text.split(/[;|,\t]/).map((s) => s.trim());
+      const key = parts[0];
+      const row = ds.rows.find((r) => getItemKey(r, ds) === key);
+
+      if (!row) {
+        const res = { status: "unknown", text, key };
+        state.lastResult = res;
+        state.history.unshift({ id: Date.now() + Math.random(), ...res });
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const mismatches = [];
+      const checks = [
+        { idx: 1, col: ds.mapping.gradeCol },
+        { idx: 2, col: ds.mapping.sizeCol },
+        { idx: 3, col: ds.mapping.heatCol },
+        { idx: 5, col: ds.mapping.weightCol, ignoreDot: true },
+      ];
+      const norm = (v, ignoreDot) => {
+        const s = String(v ?? "").trim();
+        return ignoreDot ? s.replace(/\./g, "") : s;
+      };
+      for (const c of checks) {
+        if (!c.col || !parts[c.idx]) continue;
+        const excelVal = String(row[c.col] ?? "").trim();
+        if (excelVal && norm(parts[c.idx], c.ignoreDot) !== norm(excelVal, c.ignoreDot)) {
+          mismatches.push({ name: c.col, qr: parts[c.idx], excel: excelVal });
+        }
+      }
+
+      if (mismatches.length > 0) {
+        const res = {
+          status: "mismatch",
+          key,
+          dest: getItemDest(row, ds),
+          mismatches,
+          row,
+        };
+        state.lastResult = res;
+        state.history.unshift({ id: Date.now() + Math.random(), ...res });
+        saveState();
+        renderAll();
+        return;
+      }
+
+      const already = state.checkedKeys.includes(key);
+      if (!already) {
+        state.checkedKeys.push(key);
+      }
+
+      const res = {
+        status: already ? "duplicate" : "ok",
+        key,
+        dest: getItemDest(row, ds),
+        row,
+      };
+      state.lastResult = res;
+      state.history.unshift({ id: Date.now() + Math.random(), ...res });
+      saveState();
+      renderAll();
+    }
+
+    const qrInput = document.getElementById("qrInput");
+    const btnKeyboard = document.getElementById("btnKeyboard");
+    const readerLabel = document.getElementById("readerLabel");
+
+    function syncKeyboardMode() {
+      qrInput.inputMode = state.typing ? "text" : "none";
+      readerLabel.innerHTML = state.typing
+        ? `<span>［|||］</span><span>番号を入力して「照合」を押してください</span>`
+        : `<span>［|||］</span><span>リーダーでQRを読み取ってください</span>`;
+      btnKeyboard.classList.toggle("btn-yellow", state.typing);
+      btnKeyboard.setAttribute("aria-pressed", String(state.typing));
+      if (state.dataset && state.activeTab === "scan") {
+        qrInput.blur();
+        setTimeout(() => qrInput.focus({ preventScroll: true }), 0);
+      }
+    }
+
+    btnKeyboard.addEventListener("click", () => {
+      state.typing = !state.typing;
+      saveState();
+      syncKeyboardMode();
+    });
+
+    setInterval(() => {
+      if (!state.dataset || state.activeTab !== "scan") return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      qrInput.focus({ preventScroll: true });
+    }, 500);
+
+    document.getElementById("scanForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      handleScanInput(qrInput.value);
+      qrInput.value = "";
+      qrInput.focus();
+    });
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState();
+      renderAll();
+      syncKeyboardMode();
+    }
+
+    document.getElementById("nav-scan").addEventListener("click", () => switchTab("scan"));
+    document.getElementById("nav-list").addEventListener("click", () => switchTab("list"));
+    document.getElementById("nav-import").addEventListener("click", () => switchTab("import"));
+    document.getElementById("btnWelcomeImport").addEventListener("click", () => switchTab("import"));
+
+    function renderScan() {
+      const ds = state.dataset;
+      if (!ds) return;
+      const total = ds.rows.length;
+      const done = ds.rows.filter((r) => state.checkedKeys.includes(getItemKey(r, ds))).length;
+
+      document.getElementById("scanFileName").textContent = ds.fileName;
+      document.getElementById("scanCounter").innerHTML = `${done}<span> / ${total}</span>`;
+      document.getElementById("scanProgressFill").style.width = `${total ? (done / total) * 100 : 0}%`;
+
+      const card = document.getElementById("scanResultCard");
+      const last = state.lastResult;
+      card.style.background = "#ffffff";
+      card.style.color = "#0b101b";
+
+      if (!last) {
+        card.innerHTML = `<p class="result-placeholder">読み取るとここに仕分けが表示されます</p>`;
+      } else if (last.status === "unknown") {
+        card.style.background = "#fecaca";
+        card.innerHTML = `
+          <div class="result-top-row"><span>リストにありません</span></div>
+          <div class="result-dest">該当なし</div>
+          <div style="font-family:monospace;font-weight:700">${last.text}</div>
+        `;
+      } else if (last.status === "mismatch") {
+        card.style.background = "#fecaca";
+        card.innerHTML = `
+          <div class="result-top-row"><span>内容が一致しません ・ 消し込みしていません</span></div>
+          <div class="result-dest" style="font-size:34px">${last.key}</div>
+          <div style="font-weight:700">QRとリストの値が異なります</div>
+        `;
+      } else {
+        const { map } = getDestColorMap(ds);
+        const palette = map.get(last.dest) || buildDestStyle(last.dest, 0);
+        const sameDestRows = ds.rows.filter((r) => getItemDest(r, ds) === last.dest);
+        const sameDestDone = sameDestRows.filter((r) =>
+          state.checkedKeys.includes(getItemKey(r, ds))
+        ).length;
+
+        card.style.background = palette.bg;
+        card.style.color = palette.fg;
+
+        const detailCols = [
+          ds.mapping.gradeCol,
+          ds.mapping.keyCol,
+          ds.mapping.heatCol,
+          ds.mapping.weightCol,
+          ds.mapping.sizeCol,
+          "元地色",
+        ].filter((c, i, arr) => c && ds.headers.includes(c) && arr.indexOf(c) === i);
+
+        const kvHtml = detailCols
+          .map(
+            (colName) => `
+            <div class="kv-row">
+              <span class="kv-label">${colName}</span>
+              <span class="kv-val">${last.row?.[colName] ?? "—"}</span>
+            </div>
+          `
+          )
+          .join("");
+
+        card.innerHTML = `
+          <div class="result-top-row">
+            <span>${ds.mapping.destCol} ・ ${last.status === "duplicate" ? "消し込み済み" : "消し込みました"}</span>
+            <span style="font-family:monospace;font-size:15px;font-weight:800">${sameDestDone} / ${sameDestRows.length}</span>
+          </div>
+          <div class="result-dest">${last.dest}</div>
+          <div class="kv-table">${kvHtml}</div>
+        `;
+      }
+
+      const recentWrap = document.getElementById("recentSection");
+      const recentList = document.getElementById("recentList");
+      if (state.history.length === 0) {
+        recentWrap.classList.add("hidden");
+      } else {
+        recentWrap.classList.remove("hidden");
+        recentList.innerHTML = state.history
+          .slice(0, 5)
+          .map((h) => {
+            const dotColor =
+              h.status === "ok" ? "#22c55e" : h.status === "duplicate" ? "#facc15" : "#ef4444";
+            const label =
+              h.status === "unknown"
+                ? "リストにありません"
+                : h.status === "mismatch"
+                  ? "内容不一致"
+                  : `${h.dest}${h.status === "duplicate" ? "（消し込み済み）" : ""}`;
+            return `
+              <div class="box recent-card">
+                <span class="status-circle" style="background:${dotColor}"></span>
+                <div style="min-width:0">
+                  <div style="font-size:15px;font-weight:800">${label}</div>
+                  <div style="font-family:monospace;font-size:13px;color:var(--muted)">${h.key || h.text}</div>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    function renderList() {
+      const ds = state.dataset;
+      if (!ds) return;
+      document.getElementById("listFileName").textContent = ds.fileName;
+
+      const { uniqueDests, map } = getDestColorMap(ds);
+      const summaryGrid = document.getElementById("destSummaryGrid");
+
+      summaryGrid.innerHTML = uniqueDests
+        .map((dest) => {
+          const palette = map.get(dest) || buildDestStyle(dest, 0);
+          const groupRows = ds.rows.filter((r) => getItemDest(r, ds) === dest);
+          const groupDone = groupRows.filter((r) =>
+            state.checkedKeys.includes(getItemKey(r, ds))
+          ).length;
+          const isSelected = state.filterDest === dest;
+          return `
+            <button
+              type="button"
+              class="dest-tile ${isSelected ? "active-filter" : ""}"
+              style="background:${palette.bg}"
+              data-dest-tile="${dest}"
+            >
+              <p class="dest-tile-name">${dest}</p>
+              <p class="dest-tile-count">${groupDone} / ${groupRows.length}</p>
+            </button>
+          `;
+        })
+        .join("");
+
+      summaryGrid.querySelectorAll("[data-dest-tile]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const d = btn.getAttribute("data-dest-tile");
+          state.filterDest = state.filterDest === d ? null : d;
+          saveState();
+          renderList();
+        });
+      });
+
+      document.querySelectorAll(".filter-tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.getAttribute("data-filter") === state.filterMode);
+      });
+
+      const q = state.searchQuery.trim().toLowerCase();
+      const filteredRows = ds.rows.filter((r) => {
+        const key = getItemKey(r, ds);
+        const dest = getItemDest(r, ds);
+        const isChecked = state.checkedKeys.includes(key);
+
+        if (state.filterMode === "checked" && !isChecked) return false;
+        if (state.filterMode === "unchecked" && isChecked) return false;
+        if (state.filterDest && dest !== state.filterDest) return false;
+        if (q) {
+          const hay = `${key} ${dest} ${Object.values(r).join(" ")}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("listFilteredCount").textContent = `${filteredRows.length}件`;
+
+      const container = document.getElementById("coilRowsContainer");
+      container.innerHTML = filteredRows
+        .map((r) => {
+          const key = getItemKey(r, ds);
+          const dest = getItemDest(r, ds);
+          const checked = state.checkedKeys.includes(key);
+          const palette = map.get(dest) || buildDestStyle(dest, 0);
+          return `
+            <div class="coil-row" data-toggle-key="${key}">
+              <div class="coil-left">
+                <span class="sq-check ${checked ? "checked" : ""}">${checked ? "✓" : ""}</span>
+                <span class="coil-no-text">${key}</span>
+              </div>
+              <span class="dest-pill" style="background:${palette.bg};color:${palette.fg}">${dest}</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      container.querySelectorAll("[data-toggle-key]").forEach((rowEl) => {
+        rowEl.addEventListener("click", () => {
+          const k = rowEl.getAttribute("data-toggle-key");
+          if (state.checkedKeys.includes(k)) {
+            state.checkedKeys = state.checkedKeys.filter((x) => x !== k);
+          } else {
+            state.checkedKeys.push(k);
+          }
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    document.querySelectorAll(".filter-tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.filterMode = tab.getAttribute("data-filter");
+        saveState();
+        renderList();
+      });
+    });
+
+    const listSearchEl = document.getElementById("listSearch");
+    listSearchEl.value = state.searchQuery;
+    listSearchEl.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      saveState();
+      renderList();
+    });
+
+    document.getElementById("btnExportExcel").addEventListener("click", () => {
+      const ds = state.dataset;
+      if (!ds) return;
+      const outRows = ds.rows.map((r) => ({
+        ...r,
+        消し込み: state.checkedKeys.includes(getItemKey(r, ds)) ? "済" : "未",
+      }));
+      const ws = XLSX.utils.json_to_sheet(outRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "仕分け結果");
+      XLSX.writeFile(wb, `${ds.fileName.replace(/\.[^.]+$/, "")}_結果.xlsx`);
+    });
+
+    document.getElementById("btnExportPdf").addEventListener("click", () => {
+      window.print();
+    });
+
+    function openStep2WithDataset(draft) {
+      state.draftDataset = draft;
+      state.importStep = 2;
+      saveState();
+      renderImport();
+    }
+
+    function fillSelect(selectEl, headers, selected, includeNone = false) {
+      const opts = [];
+      if (includeNone) {
+        opts.push(`<option value="" ${!selected ? "selected" : ""}>(照合しない)</option>`);
+      }
+      for (const h of headers) {
+        opts.push(`<option value="${h}" ${h === selected ? "selected" : ""}>${h}</option>`);
+      }
+      selectEl.innerHTML = opts.join("");
+    }
+
+    function renderImport() {
+      const step1 = document.getElementById("importStep1");
+      const step2 = document.getElementById("importStep2");
+      if (state.importStep === 1 || !state.draftDataset) {
+        step1.classList.remove("hidden");
+        step2.classList.add("hidden");
+        return;
+      }
+
+      step1.classList.add("hidden");
+      step2.classList.remove("hidden");
+
+      const draft = state.draftDataset;
+      document.getElementById("step2Summary").textContent = `${draft.fileName} ・ ${draft.rows.length}件`;
+
+      fillSelect(document.getElementById("colKeySelect"), draft.headers, draft.mapping.keyCol, false);
+      fillSelect(document.getElementById("colDestSelect"), draft.headers, draft.mapping.destCol, false);
+      fillSelect(document.getElementById("colGradeSelect"), draft.headers, draft.mapping.gradeCol, true);
+      fillSelect(document.getElementById("colSizeSelect"), draft.headers, draft.mapping.sizeCol, true);
+      fillSelect(document.getElementById("colHeatSelect"), draft.headers, draft.mapping.heatCol, true);
+      fillSelect(document.getElementById("colWeightSelect"), draft.headers, draft.mapping.weightCol, true);
+
+      const previewRows = draft.rows.slice(0, 4);
+      const thHtml = draft.headers
+        .map((h) => `<th class="${h === draft.mapping.keyCol ? "col-key" : ""}">${h}</th>`)
+        .join("");
+      const bodyHtml = previewRows
+        .map(
+          (r) =>
+            `<tr>${draft.headers.map((h) => `<td>${r[h] ?? ""}</td>`).join("")}</tr>`
+        )
+        .join("");
+
+      document.getElementById("previewTable").innerHTML = `
+        <thead><tr>${thHtml}</tr></thead>
+        <tbody>${bodyHtml}</tbody>
+      `;
+
+      const { uniqueDests } = getDestColorMap(draft);
+      document.getElementById("destKindCount").textContent =
+        `仕分けコードは ${uniqueDests.length} 種類あります。`;
+    }
+
+    function syncDraftMappingFromSelects() {
+      if (!state.draftDataset) return;
+      state.draftDataset.mapping = {
+        keyCol: document.getElementById("colKeySelect").value,
+        destCol: document.getElementById("colDestSelect").value,
+        gradeCol: document.getElementById("colGradeSelect").value,
+        sizeCol: document.getElementById("colSizeSelect").value,
+        heatCol: document.getElementById("colHeatSelect").value,
+        weightCol: document.getElementById("colWeightSelect").value,
+      };
+      renderImport();
+    }
+
+    ["colKeySelect", "colDestSelect", "colGradeSelect", "colSizeSelect", "colHeatSelect", "colWeightSelect"].forEach(
+      (id) => {
+        document.getElementById(id).addEventListener("change", syncDraftMappingFromSelects);
+      }
+    );
+
+    document.getElementById("btnLoadSample").addEventListener("click", () => {
+      openStep2WithDataset(createSampleDataset());
+    });
+
+    const fileInputEl = document.getElementById("excelFileInput");
+    document.getElementById("btnPickFile").addEventListener("click", () => fileInputEl.click());
+
+    fileInputEl.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      const firstSheet = wb.Sheets[wb.SheetNames[0]];
+      const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+      const headers = jsonRows.length > 0 ? Object.keys(jsonRows[0]) : ["個体番号", "仕分け"];
+      const findCol = (candidates, fallbackIdx) =>
+        headers.find((h) => candidates.some((c) => h.toLowerCase().includes(c))) ||
+        headers[fallbackIdx] ||
+        "";
+
+      openStep2WithDataset({
+        fileName: file.name,
+        headers,
+        rows: jsonRows,
+        mapping: {
+          keyCol: findCol(["coil", "個体", "番号", "no"], 0),
+          destCol: findCol(["仕分け", "区分", "色", "dest"], 1),
+          gradeCol: findCol(["グレード", "grade"], -1),
+          sizeCol: findCol(["サイズ", "size"], -1),
+          heatCol: findCol(["ヒート", "heat"], -1),
+          weightCol: findCol(["重量", "weight"], -1),
+        },
+      });
+      fileInputEl.value = "";
+    });
+
+    document.getElementById("btnStartSorting").addEventListener("click", () => {
+      if (!state.draftDataset) return;
+      state.dataset = state.draftDataset;
+      state.checkedKeys = [];
+      state.history = [];
+      state.lastResult = null;
+      state.filterDest = null;
+      state.importStep = 1;
+      state.activeTab = "scan";
+      saveState();
+      renderAll();
+      syncKeyboardMode();
+    });
+
+    function renderAll() {
+      const hasData = state.dataset !== null;
+      const showWelcome = !hasData && state.activeTab !== "import";
+
+      document.getElementById("screen-welcome").classList.toggle("hidden", !showWelcome);
+      document.getElementById("screen-scan").classList.toggle("hidden", showWelcome || state.activeTab !== "scan");
+      document.getElementById("screen-list").classList.toggle("hidden", showWelcome || state.activeTab !== "list");
+      document.getElementById("screen-import").classList.toggle("hidden", state.activeTab !== "import");
+
+      document.getElementById("nav-scan").classList.toggle("active", !showWelcome && state.activeTab === "scan");
+      document.getElementById("nav-list").classList.toggle("active", !showWelcome && state.activeTab === "list");
+      document.getElementById("nav-import").classList.toggle("active", state.activeTab === "import");
+
+      if (hasData && state.activeTab === "scan") renderScan();
+      if (hasData && state.activeTab === "list") renderList();
+      if (state.activeTab === "import") renderImport();
+    }
+
+    renderAll();
+    syncKeyboardMode();
+  </script>
+</body>
+</html>
