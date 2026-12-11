@@ -1,5 +1,5 @@
 // アプリを更新したら CACHE_NAME の数字を上げてください(例: v2 → v3)
-const CACHE_NAME = "pitto-shiwake-v2";
+const CACHE_NAME = "pitto-shiwake-v3";
 const ASSETS = [
   "./",
   "./index.html",
